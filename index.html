@@ -271,6 +271,24 @@
       margin-bottom: 10px;
       display: flex;
       justify-content: space-between;
+      align-items: center;
+    }
+
+    .mode-badge {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .mode-badge.view {
+      background: #e5e7eb;
+      color: #374151;
+    }
+
+    .mode-badge.admin {
+      background: #dcfce7;
+      color: #15803d;
     }
 
     .item-card {
@@ -369,6 +387,7 @@
       box-shadow: 0 4px 12px rgba(22, 163, 74, 0.4);
       cursor: pointer;
       z-index: 90;
+      display: none;
     }
 
     .modal-overlay {
@@ -393,7 +412,8 @@
       box-shadow: 0 10px 25px rgba(0,0,0,0.2);
     }
 
-    .modal h2 { font-size: 1.12rem; margin-bottom: 14px; }
+    .modal h2 { font-size: 1.12rem; margin-bottom: 6px; }
+    .modal p.desc { font-size: 0.82rem; color: var(--muted); margin-bottom: 14px; }
 
     .form-group { margin-bottom: 12px; }
 
@@ -416,6 +436,13 @@
 
     #editKelompokBaru {
       margin-top: 8px;
+      display: none;
+    }
+
+    .login-error {
+      color: var(--danger);
+      font-size: 0.82rem;
+      margin-bottom: 8px;
       display: none;
     }
 
@@ -486,7 +513,7 @@
       </div>
     </div>
     <div class="header-actions">
-      <button class="btn-icon btn-install" id="btnInstall" onclick="installApp()">Download</button>
+      <button class="btn-icon btn-install" id="btnInstall" onclick="onInstallClick()">Download</button>
       <button class="btn-icon" onclick="loadData(true)">Refresh</button>
     </div>
   </div>
@@ -508,7 +535,28 @@
   </div>
 </div>
 
-<button class="fab" onclick="openModal()">+ Tambah</button>
+<button class="fab" id="btnAddFab" onclick="openModal()">+ Tambah</button>
+
+<!-- Modal Login Admin untuk Install & Edit -->
+<div class="modal-overlay" id="loginOverlay">
+  <div class="modal">
+    <h2>Login Pemilik Kedai</h2>
+    <p class="desc">Masukkan username dan password untuk install aplikasi & mengedit harga barang.</p>
+    <div class="login-error" id="loginError">Username atau password salah!</div>
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" id="loginUser" placeholder="Masukkan username" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="loginPass" placeholder="Masukkan password">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="closeLoginModal()">Batal</button>
+      <button class="btn btn-save" onclick="submitLogin()">Masuk & Install</button>
+    </div>
+  </div>
+</div>
 
 <!-- Modal Edit / Tambah -->
 <div class="modal-overlay" id="modalOverlay">
@@ -547,6 +595,9 @@
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbwOou8s5aCG-o9Qkjs-dUOHtw7Q82VauSPNU86PH0MNLj_MaPvnhThEPDln2QIYd9La/exec";
   const CACHE_KEY = "kedai_harga_cache_v1";
+  const AUTH_KEY = "mitrajaya_admin_auth";
+  const ADMIN_USER = "mitrajaya";
+  const ADMIN_PASS = "mitrajaya";
   const PAGE_SIZE = 40;
 
   let allItems = [];
@@ -555,6 +606,20 @@
   let searchTimer = null;
   let deferredPrompt = null;
 
+  // Cek apakah sudah terpasang sebagai aplikasi (standalone) atau sudah login admin
+  function isAppInstalled() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  }
+
+  function canEdit() {
+    return isAppInstalled() || localStorage.getItem(AUTH_KEY) === 'true';
+  }
+
+  function updateAdminUI() {
+    const fab = document.getElementById('btnAddFab');
+    fab.style.display = canEdit() ? 'block' : 'none';
+  }
+
   // --- Tutup Splash Screen setelah 2 detik ---
   window.addEventListener('load', () => {
     setTimeout(() => {
@@ -562,36 +627,71 @@
     }, 2000);
   });
 
-  // --- Fitur Install / Download Aplikasi (PWA) ---
+  // --- Fitur Install / Download Aplikasi (PWA) + Login ---
   const btnInstall = document.getElementById('btnInstall');
 
   function setInstalledState() {
     btnInstall.textContent = 'Terpasang';
     btnInstall.classList.add('installed');
+    updateAdminUI();
+    renderItems();
   }
 
-  if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+  if (isAppInstalled()) {
     setInstalledState();
   }
 
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
-    btnInstall.textContent = 'Download';
-    btnInstall.classList.remove('installed');
+    if (!isAppInstalled()) {
+      btnInstall.textContent = 'Download';
+      btnInstall.classList.remove('installed');
+    }
   });
 
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
+    localStorage.setItem(AUTH_KEY, 'true');
     setInstalledState();
     showToast('Aplikasi MITRA JAYA berhasil di-download!');
   });
 
-  async function installApp() {
+  function onInstallClick() {
     if (btnInstall.classList.contains('installed')) {
       showToast('Aplikasi sudah terpasang di HP.');
       return;
     }
+    if (canEdit()) {
+      triggerInstall();
+    } else {
+      document.getElementById('loginError').style.display = 'none';
+      document.getElementById('loginUser').value = '';
+      document.getElementById('loginPass').value = '';
+      document.getElementById('loginOverlay').classList.add('show');
+    }
+  }
+
+  function closeLoginModal() {
+    document.getElementById('loginOverlay').classList.remove('show');
+  }
+
+  function submitLogin() {
+    const u = document.getElementById('loginUser').value.trim();
+    const p = document.getElementById('loginPass').value.trim();
+    if (u === ADMIN_USER && p === ADMIN_PASS) {
+      localStorage.setItem(AUTH_KEY, 'true');
+      closeLoginModal();
+      updateAdminUI();
+      renderItems();
+      showToast('Login berhasil! Mode Edit aktif.');
+      triggerInstall();
+    } else {
+      document.getElementById('loginError').style.display = 'block';
+    }
+  }
+
+  async function triggerInstall() {
     if (deferredPrompt) {
       deferredPrompt.prompt();
       const { outcome } = await deferredPrompt.userChoice;
@@ -600,7 +700,7 @@
       }
       deferredPrompt = null;
     } else {
-      alert('Untuk memasang di HP:\n• Android (Chrome): Tap menu titik tiga (⋮) → "Tambahkan ke Layar Utama" / "Install app".\n• iPhone (Safari): Tap ikon Share (↑) → "Add to Home Screen".');
+      alert('Login berhasil! Untuk memasang di HP:\n• Android (Chrome): Tap menu titik tiga (⋮) → "Tambahkan ke Layar Utama" / "Install app".\n• iPhone (Safari): Tap ikon Share (↑) → "Add to Home Screen".');
     }
   }
 
@@ -686,7 +786,7 @@
         saveCache(allItems);
         renderCategories();
         renderItems();
-        document.getElementById('syncStatus').textContent = 'Tersinkron';
+        document.getElementById('syncStatus').textContent = canEdit() ? 'Admin • Tersinkron' : 'Mode Lihat';
         if (showNotif) showToast('Data berhasil diperbarui!');
       } else {
         throw new Error('Response tidak valid');
@@ -735,6 +835,7 @@
 
   function renderItems() {
     const q = document.getElementById('searchInput').value.toLowerCase().trim();
+    const allowEdit = canEdit();
     const filtered = allItems.filter(item => {
       const matchCat = activeCategory === 'Semua' || item.kelompok === activeCategory;
       const matchSearch = item.nama.toLowerCase().includes(q) || item.kelompok.toLowerCase().includes(q);
@@ -757,6 +858,10 @@
         ? `<div class="price">${rp} <span class="unit">/ ${item.satuan}</span></div>`
         : `<div class="price empty">Belum ada harga</div>`;
 
+      const editBtn = allowEdit
+        ? `<button class="btn-edit" onclick="openModal(${JSON.stringify(item.id).replace(/"/g, '&quot;')})">Edit</button>`
+        : '';
+
       return `
         <div class="item-card">
           <div class="item-info">
@@ -765,7 +870,7 @@
           </div>
           <div class="item-price-area">
             ${priceHtml}
-            <button class="btn-edit" onclick="openModal(${JSON.stringify(item.id).replace(/"/g, '&quot;')})">Edit</button>
+            ${editBtn}
           </div>
         </div>
       `;
@@ -780,6 +885,10 @@
   }
 
   function openModal(id = null) {
+    if (!canEdit()) {
+      showToast('Install aplikasi / login dulu untuk mengedit.');
+      return;
+    }
     const overlay = document.getElementById('modalOverlay');
     const title = document.getElementById('modalTitle');
     const btnDelete = document.getElementById('btnDelete');
@@ -888,6 +997,7 @@
     }
   }
 
+  updateAdminUI();
   loadCache();
   loadData();
 </script>
