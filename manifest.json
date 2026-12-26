@@ -1,0 +1,15 @@
+{
+  "name": "Kedai Harian MITRA JAYA",
+  "short_name": "MITRA JAYA",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f4f6",
+  "theme_color": "#16a34a",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
