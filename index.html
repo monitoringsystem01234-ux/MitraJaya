@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Kedai Harian MITRA JAYA</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="apple-touch-icon" href="logo.png">
+  <meta name="theme-color" content="#16a34a">
+  <style>
+    :root {
+      --primary: #16a34a;
+      --primary-dark: #15803d;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --warning-bg: #fef3c7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 85px;
+    }
+
+    /* Splash / Loading Screen 2 Detik - Modern Progress Bar */
+    #splashScreen {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(160deg, #16a34a 0%, #14532d 100%);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1), transform 0.45s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.45s;
+    }
+
+    #splashScreen.hide {
+      opacity: 0;
+      transform: scale(1.04);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-logo-wrap {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 18px;
+      animation: floatLogo 2.2s ease-in-out infinite;
+    }
+
+    .splash-logo-wrap::before {
+      content: "";
+      position: absolute;
+      width: 118px;
+      height: 118px;
+      border-radius: 28px;
+      background: rgba(250, 204, 21, 0.28);
+      filter: blur(10px);
+      animation: pulseGlow 1.8s ease-in-out infinite;
+    }
+
+    .splash-logo {
+      position: relative;
+      width: 98px;
+      height: 98px;
+      border-radius: 22px;
+      background: white;
+      padding: 8px;
+      object-fit: contain;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.22);
+    }
+
+    .splash-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      margin-bottom: 4px;
+    }
+
+    .splash-sub {
+      font-size: 0.88rem;
+      opacity: 0.88;
+      margin-bottom: 26px;
+    }
+
+    .loading-bar-track {
+      width: 210px;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.15);
+    }
+
+    .loading-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #fde047, #facc15, #fef08a);
+      border-radius: 999px;
+      animation: fillProgress 1.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes fillProgress {
+      0% { width: 0%; }
+      45% { width: 62%; }
+      80% { width: 88%; }
+      100% { width: 100%; }
+    }
+
+    @keyframes floatLogo {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(0.95); opacity: 0.55; }
+      50% { transform: scale(1.08); opacity: 0.9; }
+    }
+
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: white;
+      object-fit: contain;
+      padding: 2px;
+    }
+
+    header h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    header small {
+      display: block;
+      font-size: 0.72rem;
+      opacity: 0.9;
+      font-weight: 400;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .btn-icon {
+      background: rgba(255,255,255,0.2);
+      color: white;
+      border: none;
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-install {
+      background: #facc15;
+      color: #111827;
+    }
+
+    .btn-install.installed {
+      background: rgba(255,255,255,0.25);
+      color: white;
+    }
+
+    .btn-icon:active { opacity: 0.8; }
+
+    .search-box {
+      position: relative;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 11px 14px 11px 38px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1rem;
+      color: var(--muted);
+    }
+
+    .categories {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 10px 16px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: none;
+    }
+
+    .categories::-webkit-scrollbar { display: none; }
+
+    .cat-btn {
+      white-space: nowrap;
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.83rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .cat-btn.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 12px 16px;
+    }
+
+    .stats {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .item-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 13px 14px;
+      margin-bottom: 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      border: 1px solid var(--border);
+    }
+
+    .item-info { flex: 1; padding-right: 12px; }
+
+    .item-name {
+      font-weight: 600;
+      font-size: 0.98rem;
+      margin-bottom: 4px;
+    }
+
+    .item-cat {
+      display: inline-block;
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .item-price-area {
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .price {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+
+    .price.empty {
+      font-size: 0.78rem;
+      color: var(--warning);
+      background: var(--warning-bg);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    .unit {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .btn-edit {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: none;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-load-more {
+      width: 100%;
+      padding: 12px;
+      margin-top: 6px;
+      background: var(--card);
+      color: var(--primary-dark);
+      border: 1px solid var(--primary);
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .fab {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 50px;
+      padding: 13px 20px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.4);
+      cursor: pointer;
+      z-index: 90;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 200;
+    }
+
+    .modal-overlay.show { display: flex; }
+
+    .modal {
+      background: var(--card);
+      width: 100%;
+      max-width: 400px;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+
+    .modal h2 { font-size: 1.12rem; margin-bottom: 14px; }
+
+    .form-group { margin-bottom: 12px; }
+
+    .form-group label {
+      display: block;
+      font-size: 0.83rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: white;
+    }
+
+    #editKelompokBaru {
+      margin-top: 8px;
+      display: none;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 11px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-save { background: var(--primary); color: white; }
+    .btn-cancel { background: var(--bg); color: var(--text); }
+    .btn-delete { background: #fee2e2; color: var(--danger); flex: 0.6; }
+
+    .loading {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f2937;
+      color: white;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      display: none;
+      z-index: 300;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Animasi Loading 2 Detik -->
+<div id="splashScreen">
+  <div class="splash-logo-wrap">
+    <img src="logo.png" alt="MITRA JAYA" class="splash-logo" onerror="this.style.display='none'">
+  </div>
+  <div class="splash-title">MITRA JAYA</div>
+  <div class="splash-sub">Menyiapkan daftar harga kedai...</div>
+  <div class="loading-bar-track">
+    <div class="loading-bar-fill"></div>
+  </div>
+</div>
+
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <img src="logo.png" alt="Logo Mitra Jaya" onerror="this.style.display='none'">
+      <div>
+        <h1>MITRA JAYA</h1>
+        <small>Kedai Harian</small>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-icon btn-install" id="btnInstall" onclick="installApp()">Download</button>
+      <button class="btn-icon" onclick="loadData(true)">Refresh</button>
+    </div>
+  </div>
+  <div class="search-box">
+    <span class="search-icon">&#128269;</span>
+    <input type="text" id="searchInput" placeholder="Cari barang (mis: ladaku, aqua, beras)..." oninput="onSearchInput()">
+  </div>
+</header>
+
+<div class="categories" id="categoryBar"></div>
+
+<div class="container">
+  <div class="stats">
+    <span id="itemCount">Memuat data...</span>
+    <span id="syncStatus"></span>
+  </div>
+  <div id="itemList">
+    <div class="loading">Mengambil data dari Google Sheets...</div>
+  </div>
+</div>
+
+<button class="fab" onclick="openModal()">+ Tambah</button>
+
+<!-- Modal Edit / Tambah -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2 id="modalTitle">Edit Harga</h2>
+    <input type="hidden" id="editId">
+    <div class="form-group">
+      <label>Nama Barang</label>
+      <input type="text" id="editNama" placeholder="Contoh: Ladaku Merica Bubuk">
+    </div>
+    <div class="form-group">
+      <label>Kelompok</label>
+      <select id="editKelompokSelect" onchange="toggleKelompokBaru()">
+        <option value="__NEW__">+ Buat kelompok baru</option>
+      </select>
+      <input type="text" id="editKelompokBaru" placeholder="Ketik nama kelompok baru...">
+    </div>
+    <div class="form-group">
+      <label>Harga Satuan (Rp) — kosongkan jika belum ada</label>
+      <input type="number" id="editHarga" placeholder="Contoh: 1000 atau 195000">
+    </div>
+    <div class="form-group">
+      <label>Satuan</label>
+      <input type="text" id="editSatuan" placeholder="pcs / sachet / bungkus / dus / kg">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-delete" id="btnDelete" onclick="deleteItem()" style="display:none;">Hapus</button>
+      <button class="btn btn-cancel" onclick="closeModal()">Batal</button>
+      <button class="btn btn-save" id="btnSave" onclick="saveItem()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbwOou8s5aCG-o9Qkjs-dUOHtw7Q82VauSPNU86PH0MNLj_MaPvnhThEPDln2QIYd9La/exec";
+  const CACHE_KEY = "kedai_harga_cache_v1";
+  const PAGE_SIZE = 40;
+
+  let allItems = [];
+  let activeCategory = "Semua";
+  let displayLimit = PAGE_SIZE;
+  let searchTimer = null;
+  let deferredPrompt = null;
+
+  // --- Tutup Splash Screen setelah 2 detik ---
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      document.getElementById('splashScreen').classList.add('hide');
+    }, 2000);
+  });
+
+  // --- Fitur Install / Download Aplikasi (PWA) ---
+  const btnInstall = document.getElementById('btnInstall');
+
+  function setInstalledState() {
+    btnInstall.textContent = 'Terpasang';
+    btnInstall.classList.add('installed');
+  }
+
+  if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+    setInstalledState();
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    btnInstall.textContent = 'Download';
+    btnInstall.classList.remove('installed');
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    setInstalledState();
+    showToast('Aplikasi MITRA JAYA berhasil di-download!');
+  });
+
+  async function installApp() {
+    if (btnInstall.classList.contains('installed')) {
+      showToast('Aplikasi sudah terpasang di HP.');
+      return;
+    }
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        setInstalledState();
+      }
+      deferredPrompt = null;
+    } else {
+      alert('Untuk memasang di HP:\n• Android (Chrome): Tap menu titik tiga (⋮) → "Tambahkan ke Layar Utama" / "Install app".\n• iPhone (Safari): Tap ikon Share (↑) → "Add to Home Screen".');
+    }
+  }
+
+  // --- Fungsi Dropdown Kelompok Baru ---
+  function toggleKelompokBaru() {
+    const sel = document.getElementById('editKelompokSelect');
+    const inp = document.getElementById('editKelompokBaru');
+    if (sel.value === '__NEW__') {
+      inp.style.display = 'block';
+      inp.focus();
+    } else {
+      inp.style.display = 'none';
+      inp.value = '';
+    }
+  }
+
+  function populateKelompokDropdown(selectedValue = '') {
+    const sel = document.getElementById('editKelompokSelect');
+    const cats = [...new Set(allItems.map(i => i.kelompok).filter(Boolean))];
+    let options = `<option value="__NEW__">+ Buat kelompok baru</option>`;
+    options += cats.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('');
+    sel.innerHTML = options;
+
+    if (selectedValue && cats.includes(selectedValue)) {
+      sel.value = selectedValue;
+      document.getElementById('editKelompokBaru').style.display = 'none';
+    } else if (selectedValue) {
+      sel.value = '__NEW__';
+      const inp = document.getElementById('editKelompokBaru');
+      inp.value = selectedValue;
+      inp.style.display = 'block';
+    } else if (cats.length > 0) {
+      sel.value = cats[0];
+      document.getElementById('editKelompokBaru').style.display = 'none';
+    } else {
+      sel.value = '__NEW__';
+      document.getElementById('editKelompokBaru').style.display = 'block';
+    }
+  }
+
+  // --- Fungsi Data ---
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 2500);
+  }
+
+  function formatRupiah(num) {
+    if (num === null || num === undefined || num === '' || Number(num) === 0) return null;
+    return 'Rp' + Number(num).toLocaleString('id-ID');
+  }
+
+  function saveCache(items) {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(items));
+    } catch (e) {}
+  }
+
+  function loadCache() {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          allItems = parsed;
+          renderCategories();
+          renderItems();
+          return true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  async function loadData(showNotif = false) {
+    document.getElementById('syncStatus').textContent = 'Sinkronisasi...';
+    try {
+      const res = await fetch(API_URL);
+      const json = await res.json();
+      if (json.status === 'ok') {
+        allItems = json.data;
+        saveCache(allItems);
+        renderCategories();
+        renderItems();
+        document.getElementById('syncStatus').textContent = 'Tersinkron';
+        if (showNotif) showToast('Data berhasil diperbarui!');
+      } else {
+        throw new Error('Response tidak valid');
+      }
+    } catch (err) {
+      document.getElementById('syncStatus').textContent = allItems.length ? 'Mode Offline (Cache)' : 'Gagal konek';
+      if (!allItems.length) {
+        document.getElementById('itemList').innerHTML = '<div class="loading">Gagal memuat data. Cek koneksi internet atau URL Apps Script.</div>';
+      }
+    }
+  }
+
+  function renderCategories() {
+    const cats = ['Semua', ...new Set(allItems.map(i => i.kelompok).filter(Boolean))];
+    const bar = document.getElementById('categoryBar');
+    bar.innerHTML = cats.map(c =>
+      `<button class="cat-btn ${c === activeCategory ? 'active' : ''}" onclick="setCategory('${c.replace(/'/g, "\\'")}')">${c}</button>`
+    ).join('');
+  }
+
+  function setCategory(cat) {
+    activeCategory = cat;
+    displayLimit = PAGE_SIZE;
+    renderCategories();
+    renderItems();
+  }
+
+  // Otomatis pindah ke kelompok "Semua" saat user mengetik pencarian
+  function onSearchInput() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      const q = document.getElementById('searchInput').value.trim();
+      if (q !== '' && activeCategory !== 'Semua') {
+        activeCategory = 'Semua';
+        renderCategories();
+      }
+      displayLimit = PAGE_SIZE;
+      renderItems();
+    }, 150);
+  }
+
+  function loadMore() {
+    displayLimit += PAGE_SIZE;
+    renderItems();
+  }
+
+  function renderItems() {
+    const q = document.getElementById('searchInput').value.toLowerCase().trim();
+    const filtered = allItems.filter(item => {
+      const matchCat = activeCategory === 'Semua' || item.kelompok === activeCategory;
+      const matchSearch = item.nama.toLowerCase().includes(q) || item.kelompok.toLowerCase().includes(q);
+      return matchCat && matchSearch;
+    });
+
+    const visibleItems = filtered.slice(0, displayLimit);
+    document.getElementById('itemCount').textContent =
+      `Menampilkan ${visibleItems.length} dari ${filtered.length} barang`;
+
+    const list = document.getElementById('itemList');
+    if (filtered.length === 0) {
+      list.innerHTML = '<div class="loading">Barang tidak ditemukan.</div>';
+      return;
+    }
+
+    let html = visibleItems.map(item => {
+      const rp = formatRupiah(item.harga);
+      const priceHtml = rp
+        ? `<div class="price">${rp} <span class="unit">/ ${item.satuan}</span></div>`
+        : `<div class="price empty">Belum ada harga</div>`;
+
+      return `
+        <div class="item-card">
+          <div class="item-info">
+            <div class="item-name">${item.nama}</div>
+            <span class="item-cat">${item.kelompok}</span>
+          </div>
+          <div class="item-price-area">
+            ${priceHtml}
+            <button class="btn-edit" onclick="openModal(${JSON.stringify(item.id).replace(/"/g, '&quot;')})">Edit</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    if (filtered.length > displayLimit) {
+      const sisa = filtered.length - displayLimit;
+      html += `<button class="btn-load-more" onclick="loadMore()">Muat Lebih Banyak (${sisa} barang lagi)</button>`;
+    }
+
+    list.innerHTML = html;
+  }
+
+  function openModal(id = null) {
+    const overlay = document.getElementById('modalOverlay');
+    const title = document.getElementById('modalTitle');
+    const btnDelete = document.getElementById('btnDelete');
+    document.getElementById('editKelompokBaru').value = '';
+
+    if (id !== null) {
+      const item = allItems.find(i => String(i.id) === String(id));
+      if (!item) return;
+      title.textContent = 'Edit Harga / Barang';
+      document.getElementById('editId').value = item.id;
+      document.getElementById('editNama').value = item.nama;
+      populateKelompokDropdown(item.kelompok);
+      document.getElementById('editHarga').value = item.harga === null ? '' : item.harga;
+      document.getElementById('editSatuan').value = item.satuan;
+      btnDelete.style.display = 'block';
+    } else {
+      title.textContent = 'Tambah Barang Baru';
+      document.getElementById('editId').value = '';
+      document.getElementById('editNama').value = '';
+      populateKelompokDropdown(activeCategory === 'Semua' ? '' : activeCategory);
+      document.getElementById('editHarga').value = '';
+      document.getElementById('editSatuan').value = 'pcs';
+      btnDelete.style.display = 'none';
+    }
+    overlay.classList.add('show');
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('show');
+  }
+
+  async function saveItem() {
+    const id = document.getElementById('editId').value;
+    const nama = document.getElementById('editNama').value.trim();
+    const selKel = document.getElementById('editKelompokSelect').value;
+    const kelompok = (selKel === '__NEW__'
+      ? document.getElementById('editKelompokBaru').value.trim()
+      : selKel) || 'Lain-lain';
+    const harga = document.getElementById('editHarga').value.trim();
+    const satuan = document.getElementById('editSatuan').value.trim() || 'pcs';
+
+    if (!nama) {
+      showToast('Nama barang wajib diisi!');
+      return;
+    }
+
+    if (selKel === '__NEW__' && !document.getElementById('editKelompokBaru').value.trim()) {
+      showToast('Ketik nama kelompok baru terlebih dahulu!');
+      return;
+    }
+
+    const btnSave = document.getElementById('btnSave');
+    btnSave.disabled = true;
+    btnSave.textContent = 'Menyimpan...';
+
+    const payload = {
+      action: id ? 'update' : 'add',
+      id: id || undefined,
+      nama,
+      kelompok,
+      harga: harga === '' ? '' : Number(harga),
+      satuan
+    };
+
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (json.status === 'updated' || json.status === 'added') {
+        closeModal();
+        showToast(id ? 'Harga berhasil diupdate!' : 'Barang berhasil ditambahkan!');
+        await loadData();
+      } else {
+        showToast('Gagal: ' + (json.message || 'Coba lagi'));
+      }
+    } catch (err) {
+      showToast('Error koneksi saat menyimpan.');
+    } finally {
+      btnSave.disabled = false;
+      btnSave.textContent = 'Simpan';
+    }
+  }
+
+  async function deleteItem() {
+    const id = document.getElementById('editId').value;
+    if (!id) return;
+    if (!confirm('Yakin hapus barang ini?')) return;
+
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'delete', id })
+      });
+      const json = await res.json();
+      if (json.status === 'deleted') {
+        closeModal();
+        showToast('Barang dihapus.');
+        await loadData();
+      } else {
+        showToast('Gagal menghapus.');
+      }
+    } catch (err) {
+      showToast('Error koneksi.');
+    }
+  }
+
+  loadCache();
+  loadData();
+</script>
+</body>
+</html>
